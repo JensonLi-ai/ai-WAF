@@ -16,7 +16,9 @@ SAFELINE_AUTH_MODE = os.environ.get("SAFELINE_AUTH_MODE", "openapi")
 SAFELINE_OPENAPI_TOKEN = os.environ.get("SAFELINE_OPENAPI_TOKEN", "")
 SAFELINE_TOKEN = os.environ.get("SAFELINE_TOKEN", "")  # jwt 模式从环境变量注入，勿硬编码
 SAFELINE_PAGE_SIZE = 100          # 拉取攻击日志每页条数
-SSL_VERIFY = False                # 雷池自签证书，原型阶段不校验证书
+# 雷池自签证书默认跳过校验；若雷池管理 API 不在本机（走网络），
+# 建议设 SSL_VERIFY=1 开启证书校验，避免令牌被中间人截获。
+SSL_VERIFY = os.environ.get("SSL_VERIFY", "0") == "1"
 
 # ---- 本地 LLM (llama-server, OpenAI 兼容) ----
 LLM_BASE = os.environ.get("LLM_BASE", "http://127.0.0.1:1234")
@@ -36,7 +38,7 @@ LLM_GRAMMAR = os.environ.get("LLM_GRAMMAR", "builtin")  # builtin=内置JSON gra
 # auto         : 自动闭环，观察期达标自动转正
 # human-review : 观察期达标后转人工审批，不自动转正
 # alert-only   : AI 只研判告警，不下发任何规则
-RUN_MODE = os.environ.get("RUN_MODE", "auto")
+RUN_MODE = os.environ.get("RUN_MODE", "human-review")
 
 # ---- 轮询 ----
 POLL_INTERVAL = int(os.environ.get("POLL_INTERVAL", "30"))     # 秒

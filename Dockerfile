@@ -7,6 +7,7 @@ ENV PYTHONUNBUFFERED=1 \
     MISS_LOG_PATH=/data/miss_traffic.jsonl
 
 COPY aiwaf ./aiwaf
+RUN pip install --no-cache-dir regex
 RUN mkdir -p /data
 VOLUME ["/data"]
 
