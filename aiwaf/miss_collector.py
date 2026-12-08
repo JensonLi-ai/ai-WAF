@@ -16,6 +16,7 @@ MISS_LOG_PATH / MISS_MAX_BODY；作为包运行时用 aiwaf.config。
 """
 import json
 import os
+import re
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -30,6 +31,29 @@ except (ImportError, ValueError):
     _PORT = int(os.environ.get("MISS_COLLECTOR_PORT", "8088"))
     _PATH = os.environ.get("MISS_LOG_PATH", "miss_traffic.jsonl")
     _MAXBODY = int(os.environ.get("MISS_MAX_BODY", "65536"))
+
+
+# 落盘前对敏感字段脱敏：Cookie/Authorization/Token/密码等不得明文入库。
+SENSITIVE_HEADERS = {
+    "authorization", "proxy-authorization", "cookie", "set-cookie",
+    "x-api-key", "x-auth-token", "x-csrf-token", "x-xsrf-token",
+}
+
+_SENSITIVE_KEY = re.compile(
+    r"(?i)(password|passwd|pwd|token|secret|api[_-]?key|authorization|"
+    r"access[_-]?token|refresh[_-]?token)"
+    r"(\s*[\"']?\s*[=:]\s*[\"']?)([^&\s\",}'\]\)]+)")
+
+
+def _redact_headers(headers):
+    return {k: ("[REDACTED]" if k.lower() in SENSITIVE_HEADERS else v)
+            for k, v in headers.items()}
+
+
+def _redact_body(body):
+    if not body:
+        return body
+    return _SENSITIVE_KEY.sub(r"\1\2[REDACTED]", body)
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -50,8 +74,8 @@ class _Handler(BaseHTTPRequestHandler):
             "method": self.command,
             "host": self.headers.get("Host", ""),
             "raw_uri": self.path,          # 原始 request-target（含 % 编码）
-            "headers": dict(self.headers.items()),
-            "body": body,
+            "headers": _redact_headers(dict(self.headers.items())),
+            "body": _redact_body(body),
         }
         with open(_PATH, "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
