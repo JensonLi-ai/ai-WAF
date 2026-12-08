@@ -3,6 +3,7 @@ FROM python:3.12-slim
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 \
     WEB_HOST=0.0.0.0 \
+    REGEX_REQUIRED=1 \
     AIWAF_DB=/data/aiwaf.db \
     MISS_LOG_PATH=/data/miss_traffic.jsonl
 

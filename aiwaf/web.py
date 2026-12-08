@@ -140,14 +140,11 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
     def _token_ok(self):
-        """配置了 WEB_AUTH_TOKEN 时，校验 X-Auth-Token / ?token=。"""
+        """配置了 WEB_AUTH_TOKEN 时，仅校验 X-Auth-Token 头。"""
         token = config.WEB_AUTH_TOKEN
         if not token:
             return True
         given = self.headers.get("X-Auth-Token") or ""
-        if not given:
-            qs = parse_qs(urlparse(self.path).query)
-            given = (qs.get("token") or [""])[0]
         return hmac.compare_digest(given, token)
 
     def _same_origin(self):
