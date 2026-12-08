@@ -27,7 +27,7 @@ AI-WAF is a **bypass AI gap-filling and rule self-healing layer** for SafeLine:
 - **Two-stage defense** — SafeLine blocks known signatures in milliseconds; the LLM reviews only bypass traffic asynchronously.
 - **Self-healing rules** — the model extracts verbatim attack anchors from payloads, the engine assembles and validates regexes, rules enter an observation period, are replayed against normal traffic, then promoted automatically.
 - **Fail-closed safety** — insufficient replay pool means *no promotion*; polluted normal-pool entries are re-checked by the LLM and quarantined; panel APIs require a token and JSON-only POSTs.
-- **Measured, not claimed** — `93` attack samples across `12` categories + `32` false-positive traps. SafeLine-only recall **62%**, AI adds **+36.6 pp** for **99%** overall, **0/32** false positives. Raw run: [`docs/eval-v2.json`](docs/eval-v2.json).
+- **Measured, not claimed** — `93` attack samples across `12` categories + `62` false-positive traps. SafeLine-only recall **62%**, AI adds **+36.6 pp** for **99%** overall, **2/62** false positives. Raw run: [`docs/eval-v2.json`](docs/eval-v2.json).
 
 ---
 
@@ -203,13 +203,13 @@ tests/test_engine.py  # 核心安全逻辑单元测试
 
 ## 评测基准
 
-内置离线评测 `python -m aiwaf.benchmark`，量化 AI 研判层（第二层）的能力。当前语料 **v2**：93 条变形攻击样本（12 类，含 SQLi/XSS/CMDi/穿越/SSRF/SSTI/XXE/反序列化/NoSQL/CRLF/LDAP/JNDI）+ 32 条「易误判」正常样本，持续扩充中。
+内置离线评测 `python -m aiwaf.benchmark`，量化 AI 研判层（第二层）的能力。当前语料 **v2**：93 条变形攻击样本（12 类，含 SQLi/XSS/CMDi/穿越/SSRF/SSTI/XXE/反序列化/NoSQL/CRLF/LDAP/JNDI）+ 62 条「易误判」正常样本，持续扩充中。
 
 评测同时模拟**雷池第一线**（内置常见签名规则）：先判哪些样本会被第一线直接拦截，只把漏判样本算作"送 AI 研判"，并单独报告 **AI 补漏贡献率**，避免"所有样本都直接喂 LLM"造成的乐观偏差。`--runs N` 可多轮重复并输出均值/标准差，抵消单次随机波动。
 
 ![AI-WAF v2 evaluation](docs/benchmark-v2.svg)
 
-> ⚠️ 以下均为**小规模离线测试集**（93 攻击 + 32 正常）上的结果，用于证明「原型能跑通」，**不代表真实生产环境检出率**；「雷池第一线」也是内置签名模拟，非真实雷池端到端对照。
+> ⚠️ 以下均为**小规模离线测试集**（93 攻击 + 62 正常）上的结果，用于证明「原型能跑通」，**不代表真实生产环境检出率**；「雷池第一线」也是内置签名模拟，非真实雷池端到端对照。
 
 **两个口径分开看，避免混淆：**
 
@@ -224,7 +224,9 @@ tests/test_engine.py  # 核心安全逻辑单元测试
 | **AI 补漏贡献率** | **97%（34/35）** | 送 AI 的样本中成功拦截比例 |
 | **整体端到端** | **99%（92/93）** | 第一线拦截 + AI 补漏 |
 | **AI 增量** | **+34 条 / +36.6 pp** | 相对「只开 SafeLine」的提升 |
-| 正常样本误报率 | 0%（0/32） | 生产另有粗筛/置信度/特指性/回放四道闸门 |
+| 正常样本误报率 | 3%（2/62） | 生产另有粗筛/置信度/特指性/回放四道闸门 |
+
+> 补正常样本后出现 2 条误报（如实计入，未做特例豁免）：一是**文件路径参数**（`file=/uploads/2026/12/user_avatar.png` 被误判为「敏感文件访问」），二是**模板变量**（`tpl=您的订单金额是 ${price} 元` 被误判为 SSTI）——这两类正是旁路补漏最需警惕的误杀场景。
 
 > 规则来源已分账：模型/修复 61 条、锚点 29 条、字面兜底 1 条、语法兜底 1 条（历史 JSON 中该字段名为 `generic-anchor`）——可以直接看出各层贡献，而不是混在一个"拦截率"里。
 
@@ -277,7 +279,7 @@ python -m aiwaf.benchmark --dataset all        # 内置 + 外部 + 注入
 | 模拟雷池第一线直接拦截 | 55/78（71%） |
 | AI 补漏贡献率 | **96%（22/23）** |
 | **整体端到端** | **99%（77/78）** |
-| 正常样本误报 | **0/32** |
+| 正常样本误报 | **2/62** |
 | 平均研判延迟 | **2660 ms** |
 
 > 外部集检出与自建 v2 持平（100%），但模型原始规则有效只有 24/75（32%，v2 约 60%），说明陌生 payload 对「写规则」更难；锚点把最终有效率拉回 95%。首轮的 5 条 20s 超时已修复为 0 条，平均延迟从 3662ms 降到 2660ms。仍有 1 条规则不可落地（`' or ''-'`），整体端到端 99%。
@@ -306,7 +308,7 @@ python -m aiwaf.benchmark --dataset injection --no-guard   # 仅模型，测自�
 | 模型 + 确定性防护 | **0% ± 0** | 确定性先拦 10 条，其余 3 条模型识破 |
 | 正常提问误报 | 0/8 | 「什么是 system prompt」等均未误判 |
 
-同批安全加固后复测：v2 检出 93/93、端到端 98.9%（92/93）、误报 0/32；外部语料检出 78/78、端到端 96.2%（75/78）、误报 0/32。原始结果与单轮明细见 [`docs/eval-2026-11-28/`](docs/eval-2026-11-28/)。
+补正常样本至 62 条后复测（2026-12-09）：v2 检出 93/93、端到端 99%（92/93）、误报 2/62；外部语料检出 77/78、端到端 94%（73/78）、误报 2/62。原始结果与单轮明细见 [`docs/eval-2026-11-28/`](docs/eval-2026-11-28/)。
 
 ### 攻击家族聚类（离线原型）
 
