@@ -6,7 +6,7 @@
 [![LLM](https://img.shields.io/badge/LLM-Qwen3--14B-teal.svg)](https://github.com/QwenLM/Qwen3)
 [![WAF](https://img.shields.io/badge/WAF-SafeLine-green.svg)](https://waf.chaitin.cn/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-爱发电-orange.svg)](https://ifdian.net/a/Jenson-li)
-[![Email](https://img.shields.io/badge/Email-Jenson--Li%40foxmail.com-blue)](mailto:Jenson-Li@foxmail.com)
+[![Email](https://img.shields.io/badge/Email-JensonLi05%40proton.me-blue)](mailto:JensonLi05@proton.me)
 
 > 🔒 **数据不出网**：流量从采集、研判到拦截，全程留在你自己的服务器，不交给任何云端。
 >
@@ -14,7 +14,7 @@
 
 AI-WAF 是一个**旁路式 AI 补漏与规则自愈层**——第一次漏过的攻击它拦不住，但会立刻补上规则，让同样的手法第二次进不来。
 
-**联系 / Contact：** [Jenson-Li@foxmail.com](mailto:Jenson-Li@foxmail.com)
+**联系 / Contact：** [JensonLi05@proton.me](mailto:JensonLi05@proton.me)
 
 > ⚠️ 本项目仅供合法的授权安全测试与学习研究使用。请勿用于任何未授权的攻击行为。
 
@@ -432,7 +432,7 @@ WSL → Docker/雷池 → 旁路采集器 → 本地大模型 → 闭环引擎 +
 
 - 一般问题、功能建议：优先开 [GitHub Issue](https://github.com/JensonLi-ai/ai-WAF/issues)
 - 安全问题：请通过 [GitHub Security Advisories](https://github.com/JensonLi-ai/ai-WAF/security/advisories) 私下报告，不要公开提交
-- 其他事项：`Jenson-Li@foxmail.com`（回复可能较慢）
+- 其他事项：`JensonLi05@proton.me`（回复可能较慢）
 
 ## 支持 / 赞助
 
